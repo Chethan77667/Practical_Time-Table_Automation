@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BCA Lab Timetable Automation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Moulya College Lab Automation</h1>
+            <p>Practical Exam Timetable Generator for BCA</p>
+        </header>
+
+        <div class="dashboard">
+            <!-- Student Details Card -->
+            <div class="card" id="studentDetailsCard">
+                <h2>📑 Student Details</h2>
+                <p>View all BCA students collected from 'all_student_data.xlsx'. Sorted by Register Number.</p>
+                <button class="btn" onclick="openModal('studentModal')">View Students</button>
+            </div>
+
+            <!-- Timetable Generator Card -->
+            <div class="card" id="timetableGeneratorCard">
+                <h2>⏳ Generate Timetable</h2>
+                <p>Configure exam dates, labs, and subjects to automatically generate the lab schedule.</p>
+                <button class="btn" onclick="openModal('generatorModal')">Start Generation</button>
+            </div>
+
+            <!-- Global Subject Management Card -->
+            <div class="card" id="subjectManagementCard">
+                <h2>📚 Manage Subjects</h2>
+                <p>Add or permanently remove lab subjects from the entire system database.</p>
+                <button class="btn btn-warning" onclick="openModal('globalSubjectModal')">Configure Subjects</button>
+            </div>
+
+            <!-- New Repeater Card -->
+            <div class="card" id="repeaterEntryCard">
+                <h2>♻️ Repeater Entry</h2>
+                <p>Add students specifically for repeater exams. They will be scheduled after regular students.</p>
+                <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+                    <button class="btn btn-add" style="flex:1" onclick="openModal('repeaterModal')">Enroll Repeater</button>
+                    <button class="btn btn-outline" style="flex:1" onclick="openModal('repeaterListModal')">View List</button>
+                </div>
+            </div>
+
+            <!-- Excel to PDF Converter Card -->
+            <div class="card" id="excelToPdfCard">
+                <h2>📁 Excel to PDF</h2>
+                <p>Refine your timetable in Excel first, then convert it to the final PDF format here.</p>
+                <button class="btn" style="background:#00a884" onclick="openModal('converterModal')">Convert to PDF</button>
+            </div>
+        </div>
+
+        <!-- Student Details Modal -->
+        <div id="studentModal" class="modal modal-full">
+            <div class="modal-content">
+                <button class="close-btn" onclick="closeModal('studentModal')">&times;</button>
+                <h2>Student Records</h2>
+                
+                <div class="controls-row">
+                    <div class="form-group">
+                        <select id="filterCourse" onchange="searchStudents()">
+                            <option value="">Select Class (Course)</option>
+                            <!-- Populated via JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select id="filterSubject" onchange="searchStudents()">
+                            <option value="">Select Lab Subject</option>
+                            <!-- Populated via JS -->
+                        </select>
+                    </div>
+                    <div class="form-group search-group">
+                        <input type="text" id="studentSearch" placeholder="Search name or roll no..." oninput="searchStudents()">
+                    </div>
+                    <button class="btn btn-add" onclick="openModal('addStudentModal')">+ Add Student</button>
+                </div>
+
+                <div style="overflow-x:auto; margin-top:1rem;">
+                    <table id="studentTable">
+                        <thead>
+                            <tr>
+                                <th>Roll Number</th>
+                                <th>Name</th>
+                                <th>Course</th>
+                                <th>Lab Subjects</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentBody">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Student Modal -->
+        <div id="addStudentModal" class="modal">
+            <div class="modal-content" style="max-width: 500px;">
+                <button class="close-btn" onclick="closeModal('addStudentModal')">&times;</button>
+                <h2>Add New Student</h2>
+                <div class="form-group">
+                    <label>Roll Number</label>
+                    <input type="text" id="addRollNumber" placeholder="e.g. U05BB23S0001">
+                </div>
+                <div class="form-group">
+                    <label>Student Name</label>
+                    <input type="text" id="addName" placeholder="Full Name">
+                </div>
+                <div class="form-group">
+                    <label>Course</label>
+                    <select id="addCourseSelect">
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Semester</label>
+                    <input type="number" id="addSemester" value="1">
+                </div>
+                <div class="form-group">
+                    <label>Academic Year</label>
+                    <input type="number" id="addYear" value="2025">
+                </div>
+                <div class="form-group">
+                    <label>Assigned Lab Subject (Optional)</label>
+                    <select id="addSubjectSelect">
+                        <option value="">None</option>
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+                <button class="btn" onclick="addNewStudent()">Save Student</button>
+            </div>
+        </div>
+
+        <!-- Subject Manager Modal -->
+        <div id="subjectManagerModal" class="modal">
+            <div class="modal-content" style="max-width: 500px;">
+                <button class="close-btn" onclick="closeModal('subjectManagerModal')">&times;</button>
+                <h2>Manage Subjects</h2>
+                <p id="managerStudentName" style="color:var(--secondary); font-weight:600; margin-bottom:1rem;"></p>
+                <input type="hidden" id="managerRollNumber">
+                
+                <div id="subjectChecklist" class="checklist-container">
+                    <!-- Populated via JS -->
+                </div>
+                
+                <button class="btn" style="margin-top:2rem;" onclick="saveSubjectChanges()">Save Assignments</button>
+            </div>
+        </div>
+
+        <!-- Global Subject Management Modal -->
+        <div id="globalSubjectModal" class="modal">
+            <div class="modal-content" style="max-width: 600px;">
+                <button class="close-btn" onclick="closeModal('globalSubjectModal')">&times;</button>
+                <h2>System Subject Management</h2>
+                
+                <div class="form-group" style="padding: 1rem; background: rgba(255,255,255,0.03); border-radius: 1rem;">
+                    <h3>Add New System Subject</h3>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; margin-top:1rem;">
+                        <input type="text" id="newSubName" placeholder="Subject Name (e.g. AI Lab)">
+                        <input type="text" id="newSubCode" placeholder="Code (e.g. BCA501)">
+                        <select id="newSubCourse">
+                            <!-- Populated via JS -->
+                        </select>
+                        <input type="number" id="newSubSem" placeholder="Semester" value="1">
+                    </div>
+                    <button class="btn" style="width:100%; margin-top:1rem;" onclick="createNewGlobalSubject()">Add to Database</button>
+                </div>
+
+                <div style="margin-top:2rem;">
+                    <h3>Existing System Subjects</h3>
+                    <p class="text-muted" style="font-size:0.8rem; margin-bottom:1rem;">Deleting a subject removes it permanently from all students.</p>
+                    <div id="globalSubjectList" class="checklist-container" style="max-height: 300px;">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Repeater Entry Modal -->
+        <div id="repeaterModal" class="modal">
+            <div class="modal-content" style="max-width: 500px;">
+                <button class="close-btn" onclick="closeModal('repeaterModal')">&times;</button>
+                <h2>Repeater Enrollment</h2>
+                <div class="form-group">
+                    <label>Roll Number</label>
+                    <input type="text" id="repRollNumber" placeholder="e.g. U05BB23S0001" onblur="checkRepeaterExists()">
+                </div>
+                <div class="form-group">
+                    <label>Student Name</label>
+                    <input type="text" id="repName" placeholder="Full Name">
+                </div>
+                <div class="form-group">
+                    <label>Class</label>
+                    <select id="repCourseSelect" onchange="populateRepSubjects()">
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Repeater Subject</label>
+                    <select id="repSubjectSelect">
+                        <option value="">Select Repeater Subject</option>
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Note</label>
+                    <p class="text-muted" style="font-size:0.85rem;">Repeater status is automatically detected. Repeaters are scheduled after regular students in the same year/batch.</p>
+                </div>
+                <button class="btn btn-add" onclick="addNewRepeater()">Enroll as Repeater</button>
+            </div>
+        </div>
+
+        <!-- Reapeter List Modal -->
+        <div id="repeaterListModal" class="modal">
+            <div class="modal-content" style="max-width: 800px;">
+                <button class="close-btn" onclick="closeModal('repeaterListModal')">&times;</button>
+                <h2>Enrolled Repeaters</h2>
+                <p class="text-muted">Below is the list of all students taking back-log exams.</p>
+                <div style="max-height: 400px; overflow-y: auto; margin-top: 1rem; border: 1px solid var(--border); border-radius: 12px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Roll Number</th>
+                                <th>Student Name</th>
+                                <th>Class</th>
+                                <th>Subject</th>
+                                <th style="text-align:right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="repeaterListBody">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generator Modal -->
+        <div id="generatorModal" class="modal modal-full">
+            <div class="modal-content">
+                <button class="close-btn" onclick="closeModal('generatorModal')">&times;</button>
+                <h2>Advanced Timetable Generator</h2>
+                
+                <div id="generatorSteps">
+                    <!-- Step 1: Lab Selection -->
+                    <div id="genStep1" class="gen-step active">
+                        <h3>Step 1: General Setup</h3>
+                        <div class="controls-row">
+                            <div class="form-group">
+                                <label>Exam Start Date</label>
+                                <input type="date" id="examStartDate" value="2026-05-01">
+                            </div>
+                            <div class="form-group">
+                                <label>Total Available Labs</label>
+                                <input type="number" id="genLabCount" value="5" oninput="generateLabInputs()">
+                            </div>
+                            <button class="btn" style="height:fit-content;" onclick="showGenStep(2)">Next: Set Capacities &rarr;</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Lab & Batch Assignment -->
+                    <div id="genStep2" class="gen-step">
+                        <h3>Step 2: Lab & Session Assignment</h3>
+                        <p class="text-muted">Define which year/batch uses which lab and when.</p>
+                        
+                        <div style="overflow-x:auto; margin-top:1.5rem;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Lab Name</th>
+                                        <th>Capacity</th>
+                                        <th>Primary Year (Batch)</th>
+                                        <th>Default Session</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="labAssignmentBody">
+                                    <!-- Auto-generated -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div style="display:flex; gap:1rem; margin-top:2rem;">
+                            <button class="btn btn-warning" onclick="showGenStep(1)">&larr; Back</button>
+                            <button class="btn" onclick="showGenStep(3)">Next: Final Priority &rarr;</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Class Queue -->
+                    <div id="genStep3" class="gen-step">
+                        <h3>Step 3: Define Exam Priority & Subjects</h3>
+                        <p class="text-muted">Set which classes go first and which subjects they will take.</p>
+                        
+                        <div style="display:grid; grid-template-columns: 1fr 2fr; gap:2rem; margin-top:1.5rem;">
+                            <div class="form-group" style="padding:1rem; background:rgba(255,255,255,0.03); border-radius:1rem;">
+                                <h4>Add Class to Queue</h4>
+                                <label>Course (Class)</label>
+                                <select id="queueCourse">
+                                    <!-- Populated via JS -->
+                                </select>
+                                <label style="margin-top:1rem;">Lab Subject</label>
+                                <select id="queueSubjectSelect">
+                                    <option value="">Select Subject</option>
+                                    <!-- Populated via JS -->
+                                </select>
+                                <button class="btn" style="width:100%; margin-top:1rem;" onclick="addBatchToQueue()">Add to Execution Queue</button>
+                            </div>
+
+                            <div style="padding:1rem; border:1px solid var(--border); border-radius:1rem;">
+                                <h4>Execution Priority</h4>
+                                <div id="executionQueueList" class="checklist-container" style="max-height: 400px;">
+                                    <p style="text-align:center; padding:2rem; color:var(--text-muted)">Queue is empty</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:1rem; margin-top:2rem;">
+                            <button class="btn btn-warning" onclick="showGenStep(2)">&larr; Back</button>
+                            <button class="btn btn-add" id="finalGenerateBtn" onclick="runAdvancedGeneration()">Generate System Timetable</button>
+                        </div>
+                    </div>
+                </div>
+
+            <div id="genStatus" class="success-hero" style="display:none;">
+                <div class="success-icon">✓</div>
+                <h2>Timetable Generated Successfully!</h2>
+                <p>All batches for I, II, and III BCA have been processed and sorted.</p>
+                
+                <div class="download-grid" style="display: flex; justify-content: center;">
+                    <a href="/export/excel" class="download-card" style="max-width:300px;">
+                        <div class="dl-icon">📊</div>
+                        <div class="dl-info">
+                            <span class="dl-title">Download Excel</span>
+                            <span class="dl-desc">Official University Form</span>
+                        </div>
+                    </a>
+                </div>
+                
+                <button class="btn btn-outline" style="margin-top:2rem;" onclick="showGenStep(3)">Back to Queue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Excel to PDF Converter Modal -->
+    <div id="converterModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <button class="close-btn" onclick="closeModal('converterModal')">&times;</button>
+            <h2>Excel to PDF Converter</h2>
+            <p class="text-muted">Select the generated Timetable Excel file to convert it back to a professional PDF.</p>
+            
+            <form action="/api/convert/excel-to-pdf" method="POST" enctype="multipart/form-data" onsubmit="handleConversionStart()">
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label>Choose Excel File (.xlsx)</label>
+                    <input type="file" name="file" accept=".xlsx" required style="padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 0.5rem; width: 100%;">
+                </div>
+                
+                <button type="submit" id="convertSubmitBtn" class="btn btn-add" style="width: 100%; margin-top: 2rem;">Convert to PDF & Download</button>
+                <p id="convertLoadingMsg" style="display:none; text-align:center; margin-top:1rem; color:var(--secondary);">⚙️ Processing your PDF... Please wait.</p>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function handleConversionStart() {
+        document.getElementById('convertSubmitBtn').disabled = true;
+        document.getElementById('convertSubmitBtn').textContent = 'Converting...';
+        document.getElementById('convertLoadingMsg').style.display = 'block';
+        // Reset the button after a delay so they can try again if they back out
+        setTimeout(() => {
+            document.getElementById('convertSubmitBtn').disabled = false;
+            document.getElementById('convertSubmitBtn').textContent = 'Convert to PDF & Download';
+            document.getElementById('convertLoadingMsg').style.display = 'none';
+        }, 10000);
+    }
+</script>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <!-- Custom Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content" style="max-width: 400px; text-align: center; border: 1px solid rgba(255,255,255,0.1);">
+            <div style="font-size: 2rem; margin-bottom: 1rem;">❓</div>
+            <h3 id="confirmTitle">Confirm Action</h3>
+            <p id="confirmMessage" class="text-muted" style="margin: 1rem 0; line-height: 1.5;"></p>
+            <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                <button class="btn btn-warning" style="flex: 1;" onclick="handleConfirm(false)">Cancel</button>
+                <button class="btn" style="flex: 1;" onclick="handleConfirm(true)">Confirm</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
